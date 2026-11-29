@@ -11,7 +11,7 @@ CREATE TABLE users (
 -- 2. Admin-configurable matching rules per job category
 CREATE TABLE job_categories (
   id              SERIAL PRIMARY KEY,
-  name            VARCHAR(100) NOT NULL UNIQUE,   -- e.g. 'Software Engineer'
+  name            VARCHAR(100) NOT NULL UNIQUE,   -- 'Software Engineer'
   accepted_degrees JSONB DEFAULT '[]',            -- ["Computer Science", "Software Engineering"]
   skill_weights    JSONB DEFAULT '{}'             -- {"Python": 35, "SQL": 25}
 );

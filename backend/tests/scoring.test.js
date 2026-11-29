@@ -109,3 +109,11 @@ test('overall: experience in an unrelated field does not count', () => {
   const r = scoreMatch(resume, { required_skills: ['Python'], min_years_experience: 1 });
   assert.strictEqual(r.overall, 0);
 });
+
+test('edited profile uses the skill list only', () => {
+  const job = { required_skills: ['SQL'], min_years_experience: 0 };
+  const a = scoreMatch({ text: 'I know SQL', skills: [], years_of_experience: 0, edited: true }, job);
+  const b = scoreMatch({ text: 'I know SQL', skills: ['SQL'], years_of_experience: 0, edited: true }, job);
+  assert.strictEqual(a.categories.skills, 0);
+  assert.strictEqual(b.categories.skills, 100);
+});

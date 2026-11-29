@@ -31,6 +31,10 @@ Respond with JSON only, no commentary, using exactly this shape:
   "education": [{"degree": "...", "field": "...", "institution": "..."}],
   "summary": "one sentence"
 }
+Rules for "skills":
+- Extract individual, atomic technical and domain skills (1 to 3 words each), e.g. "Python", "SQL", "PostgreSQL", "Tableau", "A/B Testing", "Git".
+- Split grouped items into separate entries: write ["Python", "pandas", "NumPy"] instead of "Python (pandas, NumPy)".
+- Never include full sentences or parenthetical explanations.
 Use only information present in the text. If something is missing, use an empty list, empty string or 0.`;
 
 const JOB_SYSTEM = `You extract structured requirements from job descriptions.
@@ -44,6 +48,10 @@ Respond with JSON only, no commentary, using exactly this shape:
   "seniority": "junior | mid | senior | unspecified",
   "summary": "one sentence"
 }
+Rules for "required_skills" and "nice_to_have_skills":
+- Extract short, atomic skill, tool, or methodology names (1 to 3 words each), e.g. "SQL", "PostgreSQL", "Snowflake", "Python", "pandas", "Tableau", "A/B Testing", "Cohort Analysis", "dbt", "Airflow", "Git".
+- Split grouped lists or "or" options into separate individual skills. Never output parentheses, "or" clauses, or full descriptive phrases.
+- Exclude generic soft-skill sentences (like "strong communication skills").
 Use only information present in the text. If something is missing, use an empty list, empty string or 0.`;
 
 const extractResumeData = (text) => askForJson(RESUME_SYSTEM, 'resume', text);

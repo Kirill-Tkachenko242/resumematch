@@ -55,10 +55,16 @@ router.post('/', auth, async (req, res) => {
       job = await extractJobData(job_text);
     }
 
-    const result = scoreMatch({ ...resumeData, text: v.rows[0].parsed_text }, job, category);
+    const result = scoreMatch({ 
+      ...resumeData, text: v.rows[0].parsed_text, 
+      edited: Boolean(resumeData.edited) },
+      job,
+      category
+    );
     if (result.overall === null) {
       return res.status(422).json({ error: 'Not enough information in the job description to score' });
     }
+    
 
     const saved = await pool.query(
       `INSERT INTO match_scores (resume_version_id, job_id, job_text, overall_score, category_scores, explanation)

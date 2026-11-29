@@ -71,4 +71,8 @@ export const api = {
   adminSaveCategory: (id, data) =>
     request(`/api/admin/categories/${id}`, {...json(data), method: 'PUT', }),
   adminStats: () => request('/api/admin/stats'),
+  versionData: (id) => request(`/api/resumes/versions/${id}/data`),
+  editVersion: (id, body) => request(`/api/resumes/versions/${id}/edit`, json(body)),
+  adminCreateCategory: (name) => request('/api/admin/categories', json({ name })),
+  adminDeleteCategory: (id) => request(`/api/admin/categories/${id}`, json({}, 'DELETE')),
 };

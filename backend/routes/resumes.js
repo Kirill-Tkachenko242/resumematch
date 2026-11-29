@@ -133,6 +133,50 @@ router.delete('/versions/:versionId', auth, async (req, res) => {
   }
 });
 
+// GET /api/resumes/versions/:id/data — сохранённые данные версии
+router.get('/versions/:id/data', auth, async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT v.structured_data FROM resume_versions v
+     JOIN resumes r ON r.id = v.resume_id
+     WHERE v.id = $1 AND r.user_id = $2`,
+    [req.params.id, req.user.id]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Version not found' });
+  res.json({ data: rows[0].structured_data || null });
+});
+
+// POST /api/resumes/versions/:id/edit — правка навыков/опыта = НОВАЯ версия
+router.post('/versions/:id/edit', auth, async (req, res) => {
+  const body = req.body || {};
+  const skills = [...new Set((body.skills || []).map((s) => String(s).trim()).filter(Boolean))].slice(0, 100);
+  const years = Math.min(60, Math.max(0, Number(body.years_of_experience) || 0));
+  const education = (body.education || [])
+    .map((e) => ({
+      degree: String(e.degree || '').trim(),
+      field: String(e.field || '').trim(),
+      institution: String(e.institution || '').trim(),
+    }))
+    .filter((e) => e.degree || e.field || e.institution);
+
+  const src = await pool.query(
+    `SELECT v.resume_id, v.file_name, v.parsed_text, v.structured_data FROM resume_versions v
+     JOIN resumes r ON r.id = v.resume_id
+     WHERE v.id = $1 AND r.user_id = $2`,
+    [req.params.id, req.user.id]
+  );
+  if (!src.rows.length) return res.status(404).json({ error: 'Version not found' });
+  const s = src.rows[0];
+
+  const data = { ...(s.structured_data || {}), skills, years_of_experience: years, education, edited: true };
+  const { rows } = await pool.query(
+    `INSERT INTO resume_versions (resume_id, version_number, file_name, parsed_text, structured_data)
+     VALUES ($1, (SELECT COALESCE(MAX(version_number), 0) + 1 FROM resume_versions WHERE resume_id = $1), $2, $3, $4)
+     RETURNING id, version_number, resume_id`,
+    [s.resume_id, s.file_name, s.parsed_text, data]
+  );
+  res.status(201).json(rows[0]);
+});
+
 // DELETE /api/resumes/:resumeId  (all versions)
 router.delete('/:resumeId', auth, async (req, res) => {
   if (req.user.role !== 'candidate') return res.status(403).json({ error: 'Candidates only' });

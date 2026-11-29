@@ -69,6 +69,32 @@ router.put('/categories/:id', async (req, res) => {
   }
 });
 
+// POST /api/admin/categories
+router.post('/categories', async (req, res) => {
+  const name = String((req.body || {}).name || '').trim();
+  if (name.length < 2 || name.length > 100) {
+    return res.status(400).json({ error: 'Name must be 2-100 characters' });
+  }
+  const dup = await pool.query('SELECT 1 FROM job_categories WHERE LOWER(name) = LOWER($1)', [name]);
+  if (dup.rows.length) return res.status(409).json({ error: 'Category already exists' });
+
+  const { rows } = await pool.query(
+    `INSERT INTO job_categories (name, accepted_degrees, skill_weights)
+     VALUES ($1, '[]'::jsonb, '{}'::jsonb) RETURNING id, name, accepted_degrees, skill_weights`,
+    [name]
+  );
+  res.status(201).json(rows[0]);
+});
+
+// DELETE /api/admin/categories/:id
+router.delete('/categories/:id', async (req, res) => {
+  const used = await pool.query('SELECT 1 FROM job_postings WHERE category_id = $1 LIMIT 1', [req.params.id]);
+  if (used.rows.length) return res.status(409).json({ error: 'Category is used by existing jobs' });
+
+  await pool.query('DELETE FROM job_categories WHERE id = $1', [req.params.id]);
+  res.json({ ok: true });
+});
+
 // GET /api/admin/stats
 router.get('/stats', async (req, res) => {
   try {

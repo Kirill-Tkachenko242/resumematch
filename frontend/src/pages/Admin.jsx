@@ -25,6 +25,7 @@ export default function Admin() {
   const [error, setError] = useState('');
   const [msg, setMsg] = useState('');
   const [saving, setSaving] = useState(false);
+  const [newName, setNewName] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +44,33 @@ export default function Admin() {
   };
 
   const hasProblem = draft ? draft.some((c) => problem(c)) : false;
+
+  async function addCategory(e) {
+    e.preventDefault();
+    setError('');
+    setMsg('');
+    try {
+      const c = await api.adminCreateCategory(newName.trim());
+      setDraft((d) => [...(d || []), toDraft(c)]);
+      setNewName('');
+      setMsg(`Category "${c.name}" created. It now appears in the job category list for companies. Add its degrees and skill weights below.`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function removeCategory(idx) {
+    const c = draft[idx];
+    if (!window.confirm(`Delete category "${c.name}"?`)) return;
+    setError('');
+    setMsg('');
+    try {
+      await api.adminDeleteCategory(c.id);
+      setDraft((d) => d.filter((_, i) => i !== idx));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   async function save() {
     setSaving(true);
@@ -84,6 +112,18 @@ export default function Admin() {
             </div>
           )}
 
+          <form className="panel grey" onSubmit={addCategory} style={{ marginBottom: 32 }}>
+            <label className="label" htmlFor="newcat">New job category</label>
+            <div className="row" style={{ marginTop: 8 }}>
+              <input id="newcat" type="text" value={newName} onChange={(e) => setNewName(e.target.value)}
+                placeholder="e.g. DevOps Engineer" minLength={2} maxLength={100} required style={{ maxWidth: 360 }} />
+              <button className="btn primary" type="submit">Add category</button>
+            </div>
+            <p className="muted" style={{ margin: '8px 0 0', fontSize: 14 }}>
+              New categories appear in the job category list when companies post a job.
+            </p>
+          </form>
+
           <h2 style={{ fontSize: 22 }}>Matching criteria</h2>
           <p className="muted" style={{ margin: '4px 0 16px' }}>
             Separate degrees with semicolons. Skill weights within each category must total 100%.
@@ -107,7 +147,12 @@ export default function Admin() {
                     const p = problem(c);
                     return (
                       <tr key={c.id} style={{ verticalAlign: 'top' }}>
-                        <td><strong>{c.name}</strong></td>
+                        <td>
+                          <strong>{c.name}</strong>
+                          <div style={{ marginTop: 8 }}>
+                            <button className="linkbtn danger" type="button" style={{ fontSize: 14 }} onClick={() => removeCategory(idx)}>Delete</button>
+                          </div>
+                        </td>
                         <td style={{ minWidth: 220 }}>
                           <textarea rows={3} value={c.degrees} aria-label={`Accepted degrees for ${c.name}`}
                             onChange={(e) => edit(idx, (x) => ({ ...x, degrees: e.target.value }))} />

@@ -28,7 +28,7 @@ function inText(term, text) {
 
 function scoreSkills(resume, job, weights = {}) {
   const have = new Set((resume.skills || []).map(norm));
-  const text = (resume.text || '').toLowerCase();
+  const text = resume.edited ? '' : (resume.text || '').toLowerCase();
   const w = {};
   for (const [k, v] of Object.entries(weights || {})) w[norm(k)] = Number(v) || 0;
 
