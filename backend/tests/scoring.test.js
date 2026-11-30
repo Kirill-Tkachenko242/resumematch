@@ -117,3 +117,14 @@ test('edited profile uses the skill list only', () => {
   assert.strictEqual(a.categories.skills, 0);
   assert.strictEqual(b.categories.skills, 100);
 });
+
+test('keywords: skills list of an edited profile counts', () => {
+  const job = {
+    title: 'Data Analyst',
+    required_skills: ['SQL'],
+    preferred_skills: ['MongoDB'],
+  };
+  const a = scoreKeywords({ text: '', skills: [], edited: true }, job);
+  const b = scoreKeywords({ text: '', skills: ['MongoDB', 'Data Analyst'], edited: true }, job);
+  assert.ok((b?.score ?? 0) > (a?.score ?? 0));
+});

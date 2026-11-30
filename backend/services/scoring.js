@@ -106,7 +106,7 @@ function scoreExperience(resume, job, category = {}) {
 }
 
 function scoreKeywords(resume, job) {
-  const text = (resume.text || '').toLowerCase();
+  const text = [resume.text, ...(resume.skills || []), ...(resume.job_titles || [])].join(' ').toLowerCase();
   const titleWords = String(job.title || '')
     .toLowerCase().split(/[^a-z0-9+#.]+/)
     .filter((t) => t.length > 2 && !STOP.has(t));
