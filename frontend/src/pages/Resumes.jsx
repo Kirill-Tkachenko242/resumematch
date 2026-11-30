@@ -209,6 +209,7 @@ export default function Resumes() {
   const latest = {};
   rows.forEach((r) => { latest[r.resume_id] = Math.max(latest[r.resume_id] || 0, r.version_number); });
 
+  const selectedRow = rows.find((r) => r.version_id === selected);
   const canAnalyze = selected && (jobText.trim() || jobId) && !analyzing;
 
   return (
@@ -252,6 +253,15 @@ export default function Resumes() {
 
         {/* right: upload and analyze */}
         <section>
+          <div className="step">
+            <div className="step-head">
+              <span className="step-num">1</span>
+              <div>
+                <h2>Upload a resume</h2>
+                <p className="muted">Add a new resume or a new version of an existing one.</p>
+              </div>
+            </div>
+
           <div className="field">
             <span className="label">Resume file</span>
             <div
@@ -291,6 +301,21 @@ export default function Resumes() {
             </select>
           </div>
 
+          </div>
+
+          <div className="step">
+            <div className="step-head">
+              <span className="step-num">2</span>
+              <div>
+                <h2>Check the match</h2>
+                <p className="muted">
+                  {selectedRow
+                    ? `Selected: ${selectedRow.title} • v${selectedRow.version_number}`
+                    : 'Select a resume version on the left.'}
+                </p>
+              </div>
+            </div>
+
           <div className="field">
             <label htmlFor="job">Select a job</label>
             <select id="job" value={jobId} onChange={(e) => setJobId(e.target.value)}>
@@ -321,6 +346,8 @@ export default function Resumes() {
                 ? 'The pasted description will be used instead of the selected job.'
                 : 'Choose a resume version on the left, then choose or paste a job description.'}
             </span>
+          </div>
+
           </div>
 
           {error && <p className="error">{error}</p>}

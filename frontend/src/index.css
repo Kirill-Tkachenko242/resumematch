@@ -179,3 +179,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--text); outl
 .suggest .what { font-weight: 600; }
 @media (max-width: 900px) { .suggest { grid-template-columns: 1fr; gap: 4px; } }
 
+/* ---------- two-step layout on My Resumes ---------- */
+.step { border: 1px solid var(--border); padding: 24px 28px; margin-bottom: 24px; background: var(--bg); }
+.step-head { display: flex; gap: 16px; align-items: flex-start; padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.step-head h2 { font-size: 22px; }
+.step-head p { margin: 4px 0 0; }
+.step-num { flex: none; width: 36px; height: 36px; display: grid; place-items: center; background: var(--text); color: var(--on-primary); font-weight: 600; }
