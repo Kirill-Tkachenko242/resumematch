@@ -1,3 +1,4 @@
+// Routes for uploading, tracking versions, editing, and extracting data from candidate resumes
 const express = require('express');
 const multer = require('multer');
 const pdfParse = require('pdf-parse');
@@ -13,7 +14,7 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB
 });
 
-// Check the real file content, not just the extension
+// Check the real file content (not just the extension)
 function detectType(buf) {
   if (buf.slice(0, 4).toString() === '%PDF') return 'pdf';
   if (buf[0] === 0x50 && buf[1] === 0x4b) return 'docx'; // zip signature "PK"
@@ -77,12 +78,11 @@ router.post('/', auth, upload.single('file'), async (req, res) => {
   }
 });
 
-// GET /api/resumes  (all my resumes with their versions)
+// GET /api/resumes  (all resumes with their versions)
 router.get('/', auth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT r.id AS resume_id, r.title, v.id AS version_id,
-              v.version_number, v.file_name, v.created_at
+      `SELECT r.id AS resume_id, r.title, v.id AS version_id, v.version_number, v.file_name, v.created_at
        FROM resumes r
        JOIN resume_versions v ON v.resume_id = r.id
        WHERE r.user_id = $1
@@ -96,7 +96,7 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
-// Friendly error for oversized files
+// Return a clear error for oversized files
 router.use((err, req, res, next) => {
   if (err.code === 'LIMIT_FILE_SIZE') {
     return res.status(413).json({ error: 'File too large (max 10 MB)' });
@@ -104,7 +104,8 @@ router.use((err, req, res, next) => {
   next(err);
 });
 
-// DELETE /api/resumes/versions/:versionId  (candidate, own version only)
+// DELETE /api/resumes/versions/:versionId
+// Delete a version unless it is already used in an application
 router.delete('/versions/:versionId', auth, async (req, res) => {
   if (req.user.role !== 'candidate') return res.status(403).json({ error: 'Candidates only' });
   try {
@@ -133,7 +134,8 @@ router.delete('/versions/:versionId', auth, async (req, res) => {
   }
 });
 
-// GET /api/resumes/versions/:id/data — сохранённые данные версии
+// GET /api/resumes/versions/:id/data
+// Load saved JSON profile data for the skill editor
 router.get('/versions/:id/data', auth, async (req, res) => {
   try {
     const { rows } = await pool.query(
@@ -150,7 +152,8 @@ router.get('/versions/:id/data', auth, async (req, res) => {
   }
 });
 
-// POST /api/resumes/versions/:id/edit — правка навыков/опыта = НОВАЯ версия
+// POST /api/resumes/versions/:id/edit
+// Save manual skill/experience edits as an new version
 router.post('/versions/:id/edit', auth, async (req, res) => {
   if (req.user.role !== 'candidate') return res.status(403).json({ error: 'Candidates only' });
   try {
@@ -174,6 +177,8 @@ router.post('/versions/:id/edit', auth, async (req, res) => {
     if (!src.rows.length) return res.status(404).json({ error: 'Version not found' });
     const s = src.rows[0];
 
+    // Mark as edited so scoring ignores old PDF text 
+    // /extract will not overwrite manual changes
     const data = { ...(s.structured_data || {}), skills, years_of_experience: years, education, edited: true };
     const { rows } = await pool.query(
       `INSERT INTO resume_versions (resume_id, version_number, file_name, parsed_text, structured_data)
@@ -188,7 +193,8 @@ router.post('/versions/:id/edit', auth, async (req, res) => {
   }
 });
 
-// DELETE /api/resumes/:resumeId  (all versions)
+// DELETE /api/resumes/:resumeId
+// Delete an entire resume and all versions if none were submitted
 router.delete('/:resumeId', auth, async (req, res) => {
   if (req.user.role !== 'candidate') return res.status(403).json({ error: 'Candidates only' });
   try {
@@ -211,6 +217,7 @@ router.delete('/:resumeId', auth, async (req, res) => {
 });
 
 // POST /api/resumes/versions/:versionId/extract
+/// Parse resume text via Claude (skips if manually edited)
 router.post('/versions/:versionId/extract', auth, async (req, res) => {
   try {
     const found = await pool.query(

@@ -1,3 +1,4 @@
+// API routes for running resume-job match checks and loading score history
 const express = require('express');
 const pool = require('../db');
 const auth = require('../middleware/auth');
@@ -8,6 +9,7 @@ const { explainScore } = require('../services/explain');
 const router = express.Router();
 
 // POST /api/scores  { resume_version_id, job_id }  or  { resume_version_id, job_text }
+// Score a resume against a job and save the result
 router.post('/', auth, async (req, res) => {
   if (req.user.role !== 'candidate') {
     return res.status(403).json({ error: 'Only candidates can analyse resumes' });
@@ -29,6 +31,7 @@ router.post('/', auth, async (req, res) => {
     );
     if (!v.rows[0]) return res.status(404).json({ error: 'Resume version not found' });
 
+    // Reuse cached JSON from Postgres so we don't repeat Claude API calls
     let resumeData = v.rows[0].structured_data;
     if (!resumeData) {
       resumeData = await extractResumeData(v.rows[0].parsed_text);
@@ -55,6 +58,7 @@ router.post('/', auth, async (req, res) => {
       job = await extractJobData(job_text);
     }
 
+    // Pass the edited flag so manual skill changes override the original PDF text
     const result = scoreMatch({ 
       ...resumeData, text: v.rows[0].parsed_text, 
       edited: Boolean(resumeData.edited) },
@@ -73,6 +77,7 @@ router.post('/', auth, async (req, res) => {
        result.overall, JSON.stringify(result.categories), JSON.stringify(result.details)]
     );
 
+    // Ask Claude for short, readable feedback based on the calculated numbers
     const ai_explanation = await explainScore(
       job.title || 'the job', result.categories, result.details
     );
@@ -86,6 +91,7 @@ router.post('/', auth, async (req, res) => {
 });
 
 // GET /api/scores/history?resume_id=1&job_id=2  (score over resume versions)
+// Load past scores across versions for progress chart
 router.get('/history', auth, async (req, res) => {
   const { resume_id, job_id } = req.query;
   if (!resume_id || !job_id) {

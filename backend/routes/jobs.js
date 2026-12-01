@@ -1,3 +1,4 @@
+// Job posting routes: companies create and manage listings, candidates browse active ones
 const express = require('express');
 const pool = require('../db');
 const auth = require('../middleware/auth');
@@ -6,6 +7,7 @@ const { extractJobData } = require('../services/claude');
 const router = express.Router();
 
 // GET /api/jobs/categories
+// Return available job categories for forms
 router.get('/categories', auth, async (req, res) => {
   try {
     const result = await pool.query('SELECT id, name FROM job_categories ORDER BY name');
@@ -17,6 +19,7 @@ router.get('/categories', auth, async (req, res) => {
 });
 
 // POST /api/jobs  (company only)
+// Publish a new job and extract skills using Claude
 router.post('/', auth, async (req, res) => {
   if (req.user.role !== 'company') {
     return res.status(403).json({ error: 'Only companies can post jobs' });
@@ -56,6 +59,7 @@ router.post('/', auth, async (req, res) => {
 });
 
 // GET /api/jobs  (all active jobs, any logged-in user)
+// List all active jobs for logged-in users
 router.get('/', auth, async (req, res) => {
   try {
     const result = await pool.query(
@@ -75,6 +79,7 @@ router.get('/', auth, async (req, res) => {
 });
 
 // GET /api/jobs/mine  (company's own jobs)
+// List all jobs for the logged-in company
 router.get('/mine', auth, async (req, res) => {
   if (req.user.role !== 'company') {
     return res.status(403).json({ error: 'Only companies have job postings' });
@@ -92,7 +97,8 @@ router.get('/mine', auth, async (req, res) => {
   }
 });
 
-// PUT /api/jobs/:id  { title, category_id, description }  (company, own job only)
+// PUT /api/jobs/:id 
+// Edit a job posting
 router.put('/:id', auth, async (req, res) => {
   if (req.user.role !== 'company') return res.status(403).json({ error: 'Only companies can edit jobs' });
   const { title, category_id, description } = req.body || {};
@@ -125,7 +131,8 @@ router.put('/:id', auth, async (req, res) => {
   }
 });
 
-// PATCH /api/jobs/:id/status  { status: 'active' | 'closed' }
+// PATCH /api/jobs/:id/status
+// Switch a job between active and closed
 router.patch('/:id/status', auth, async (req, res) => {
   if (req.user.role !== 'company') return res.status(403).json({ error: 'Only companies can change job status' });
   const { status } = req.body || {};
@@ -145,7 +152,8 @@ router.patch('/:id/status', auth, async (req, res) => {
   }
 });
 
-// DELETE /api/jobs/:id  (also removes its applications and score history)
+// DELETE /api/jobs/:id 
+// Remove a job (also cascades to applications and score history)
 router.delete('/:id', auth, async (req, res) => {
   if (req.user.role !== 'company') return res.status(403).json({ error: 'Only companies can delete jobs' });
   try {

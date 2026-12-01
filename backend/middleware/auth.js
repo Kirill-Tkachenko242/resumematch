@@ -1,3 +1,4 @@
+// Verifies JWT token on protected routes and attaches { id, role } to req.user
 const jwt = require('jsonwebtoken');
 
 module.exports = function auth(req, res, next) {

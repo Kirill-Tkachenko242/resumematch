@@ -1,6 +1,8 @@
+// Calculates match scores using simple math rules (no AI here so scores stay consistent)
 const WEIGHTS = { skills: 0.5, experience: 0.3, keywords: 0.2 };
 const DEFAULT_SKILL_WEIGHT = 10;
 
+// Map common shortcuts to full names so "postgres" matches "postgresql"
 const ALIASES = {
   js: 'javascript', ts: 'typescript', k8s: 'kubernetes',
   node: 'node.js', nodejs: 'node.js',
@@ -12,12 +14,13 @@ const STOP = new Set(['the', 'and', 'for', 'with', 'of', 'in', 'at', 'to', 'a', 
 const round1 = (n) => Math.round(n * 10) / 10;
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Clean up text and replace known skill shortcuts
 function norm(s) {
   const t = String(s || '').toLowerCase().trim().replace(/\s+/g, ' ');
   return ALIASES[t] || t;
 }
 
-// whole-word search, so "java" does not match "javascript"
+// whole-word search
 function inText(term, text) {
   const variants = [term];
   if (term.includes(' ') && term.endsWith('s')) variants.push(term.slice(0, -1));
@@ -53,7 +56,7 @@ function scoreSkills(resume, job, weights = {}) {
   return { score: round1((got / total) * 100), matched, missing };
 }
 
-
+// Compare years of experience and degree
 function scoreExperience(resume, job, category = {}) {
   const minYears = Number(job.min_years_experience) || 0;
   const years = Number(resume.years_of_experience) || 0;
@@ -105,6 +108,7 @@ function scoreExperience(resume, job, category = {}) {
   };
 }
 
+// Check nice to have skills and job title words in the resume
 function scoreKeywords(resume, job) {
   const text = [resume.text, ...(resume.skills || []), ...(resume.job_titles || [])].join(' ').toLowerCase();
   const titleWords = String(job.title || '')
@@ -119,7 +123,8 @@ function scoreKeywords(resume, job) {
   return { score: round1((found.length / keywords.length) * 100), found, missing };
 }
 
-
+// Final score = skills (50%) + experience (30%) + keywords (20%)
+// Empty categories are skipped
 function scoreMatch(resume, job, category = {}) {
   const parts = {
     skills: scoreSkills(resume, job, category.skill_weights),
@@ -140,8 +145,8 @@ function scoreMatch(resume, job, category = {}) {
     };
   }
 
-  // Years of experience only count in proportion to how well the skills match,
-  // so experience in an unrelated field does not raise the score
+  // Years of experience only count in proportion to how well the skills match
+  // Experience in an unrelated field does not raise the score
   if (parts.skills.score !== null && parts.experience.score !== null) {
     parts.experience.raw_score = parts.experience.score;
     parts.experience.score = round1((parts.experience.score * parts.skills.score) / 100);

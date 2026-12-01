@@ -1,3 +1,4 @@
+// User registration and login routes (JWT tokens for roles access)
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -6,6 +7,7 @@ const pool = require('../db');
 const router = express.Router();
 
 // POST /api/auth/register
+// Create a candidate or company account with a hashed password
 router.post('/register', async (req, res) => {
   const { name, email, password, role } = req.body;
 
@@ -36,6 +38,7 @@ router.post('/register', async (req, res) => {
 });
 
 // POST /api/auth/login
+// Check credentials and return a 2-hour JWT token
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 

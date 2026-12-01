@@ -1,3 +1,4 @@
+// Admin routes for managing job categories, custom scoring weights, and platform stats
 const express = require('express');
 const pool = require('../db');
 const auth = require('../middleware/auth');
@@ -10,12 +11,14 @@ router.use(auth, (req, res, next) => {
   next();
 });
 
+// Validate that accepted degrees is a short list of clean strings
 function cleanDegrees(v) {
   if (!Array.isArray(v)) return null;
   const out = v.map((x) => String(x).trim()).filter(Boolean);
   return out.length <= 30 && out.every((x) => x.length <= 100) ? out : null;
 }
 
+// Validate that skill weights maps names of skills to numbers between 0 and 100
 function cleanWeights(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
   const out = {};
@@ -29,6 +32,7 @@ function cleanWeights(v) {
 }
 
 // GET /api/admin/categories
+// List all job categories and their scoring rules
 router.get('/categories', async (req, res) => {
   try {
     const r = await pool.query(
@@ -41,7 +45,8 @@ router.get('/categories', async (req, res) => {
   }
 });
 
-// PUT /api/admin/categories/:id  { accepted_degrees?, skill_weights? }
+// PUT /api/admin/categories/:id
+// Update accepted degrees or skill weights without changing code
 router.put('/categories/:id', async (req, res) => {
   const body = req.body || {};
   const degrees = body.accepted_degrees === undefined ? null : cleanDegrees(body.accepted_degrees);
@@ -70,6 +75,7 @@ router.put('/categories/:id', async (req, res) => {
 });
 
 // POST /api/admin/categories
+// Create a new job category with empty default rules
 router.post('/categories', async (req, res) => {
   const name = String((req.body || {}).name || '').trim();
   if (name.length < 2 || name.length > 100) {
@@ -87,6 +93,7 @@ router.post('/categories', async (req, res) => {
 });
 
 // DELETE /api/admin/categories/:id
+// Delete a category only if no jobs are using it
 router.delete('/categories/:id', async (req, res) => {
   const used = await pool.query('SELECT 1 FROM job_postings WHERE category_id = $1 LIMIT 1', [req.params.id]);
   if (used.rows.length) return res.status(409).json({ error: 'Category is used by existing jobs' });
@@ -96,6 +103,7 @@ router.delete('/categories/:id', async (req, res) => {
 });
 
 // GET /api/admin/stats
+// Return basic counts of users, analyzed resumes, and job postings
 router.get('/stats', async (req, res) => {
   try {
     const r = await pool.query(

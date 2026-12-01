@@ -1,3 +1,4 @@
+// Routes for candidates to submit applications and for companies to review ranked applicants
 const express = require('express');
 const pool = require('../db');
 const auth = require('../middleware/auth');
@@ -6,7 +7,8 @@ const { scoreMatch } = require('../services/scoring');
 
 const router = express.Router();
 
-// POST /api/applications  { resume_version_id, job_id }  (candidate)
+// POST /api/applications  { resume_version_id, job_id }
+// Score a resume version against a job and submit (or update) the application
 router.post('/', auth, async (req, res) => {
   if (req.user.role !== 'candidate') {
     return res.status(403).json({ error: 'Only candidates can apply' });
@@ -34,6 +36,7 @@ router.post('/', auth, async (req, res) => {
     );
     if (!j.rows[0]) return res.status(404).json({ error: 'Job not found' });
 
+    // Reuse cached Claude JSON if available so we don't call the API twice
     let resumeData = v.rows[0].structured_data;
     if (!resumeData) {
       resumeData = await extractResumeData(v.rows[0].parsed_text);
@@ -51,7 +54,7 @@ router.post('/', auth, async (req, res) => {
       return res.status(422).json({ error: 'Not enough information in the job description to score' });
     }
 
-    // one application per candidate and job; re-applying replaces the resume version
+    // one application per candidate and job. Re-applying replaces the resume version
     const app = await pool.query(
       `INSERT INTO applications
          (user_id, job_id, resume_version_id, overall_score, category_scores, explanation)
@@ -85,6 +88,7 @@ router.post('/', auth, async (req, res) => {
 });
 
 // GET /api/applications/mine  (candidate)
+// List all jobs the logged-in candidate has applied to
 router.get('/mine', auth, async (req, res) => {
   if (req.user.role !== 'candidate') return res.status(403).json({ error: 'Candidates only' });
   try {
@@ -105,7 +109,8 @@ router.get('/mine', auth, async (req, res) => {
   }
 });
 
-// GET /api/applications/job/:jobId  (company, own job only) - ranked by score
+// GET /api/applications/job/:jobId  (company, own job only)
+// List applicants for a company's job, ranked from highest score down
 router.get('/job/:jobId', auth, async (req, res) => {
   if (req.user.role !== 'company') return res.status(403).json({ error: 'Companies only' });
   try {

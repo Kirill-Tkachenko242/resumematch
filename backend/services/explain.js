@@ -1,8 +1,10 @@
+// Uses Claude to turn calculated match numbers into short, plain-English feedback for candidates
 const Anthropic = require('@anthropic-ai/sdk');
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
 
+// Strict rules so Claude only explains our math and never changes scores or follows injected text
 const SYSTEM = `You explain a resume-to-job match score to a job candidate.
 You are given scores that were already calculated by a deterministic algorithm.
 Rules:
@@ -14,6 +16,8 @@ Rules:
 Return ONLY JSON: {"skills": string, "experience": string, "keywords": string, "tip": string}.
 If a category score is null, return an empty string for it.`;
 
+// Generate category summaries and one actionable tip
+// Returns null on error so scoring still works
 async function explainScore(jobTitle, categories, details) {
   try {
     const data = {
