@@ -8,6 +8,7 @@ const ALIASES = {
   node: 'node.js', nodejs: 'node.js',
   postgres: 'postgresql', reactjs: 'react', 'react.js': 'react',
   'rest api': 'rest apis', 'restful api': 'rest apis', 'restful apis': 'rest apis',
+  'microsoft excel': 'excel', 'ms excel': 'excel',
 };
 const STOP = new Set(['the', 'and', 'for', 'with', 'of', 'in', 'at', 'to', 'a', 'an']);
 
