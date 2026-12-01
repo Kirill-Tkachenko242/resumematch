@@ -1,3 +1,4 @@
+// Candidate wall for uploading resumes, editing parsed skills, and running match analyses
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, getUser, logout } from '../api';
@@ -28,6 +29,7 @@ export default function Resumes() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
+  // Redirect to login if the JWT token expired or show the error message
   function handleError(err) {
     if (err.message.includes('token')) {
       logout();
@@ -37,6 +39,7 @@ export default function Resumes() {
     setError(err.message);
   }
 
+  // Load the candidate resume versions and active jobs when the page opens
   useEffect(() => {
     let cancelled = false;
     Promise.all([api.listResumes(), api.listJobs()])
@@ -65,6 +68,7 @@ export default function Resumes() {
     setSelected((cur) => (!forceNewest && r.some((x) => x.version_id === cur) ? cur : newestId(r)));
   }
 
+  // Quick client-side extension check before uploading (the server also checks real file bytes)
   function chooseFile(f) {
     if (!f) return;
     if (!/\.(pdf|docx)$/i.test(f.name)) {
@@ -75,6 +79,7 @@ export default function Resumes() {
     setFile(f);
   }
 
+  // Upload a new PDF/DOCX or save it as the next version of an existing resume
   async function upload() {
     if (!file) return;
     setError('');
@@ -93,6 +98,7 @@ export default function Resumes() {
     }
   }
 
+  // Score a selected resume against a job and pass the result to the Match page via router state
   async function analyze() {
     setError('');
     setAnalyzing(true);
@@ -118,7 +124,7 @@ export default function Resumes() {
     }
   }
 
-  // open the profile editor: stored data first, AI extraction only if nothing is stored yet
+  // Open the profile editor: stored data first, AI extraction only if nothing is stored yet
   async function openEditor(r) {
     setError('');
     setNotice('');
@@ -159,6 +165,7 @@ export default function Resumes() {
   const patchEducation = (i, field, value) =>
     patchEditor({ education: editor.education.map((e, idx) => (idx === i ? { ...e, [field]: value } : e)) });
 
+  // Save manual skill edits as a new version
   async function saveEditor() {
     setError('');
     setNotice('');
@@ -179,6 +186,7 @@ export default function Resumes() {
     }
   }
 
+  // Delete one version
   async function removeVersion(r) {
     if (!window.confirm(`Delete ${r.title} v${r.version_number}?`)) return;
     setError('');
@@ -191,6 +199,7 @@ export default function Resumes() {
     }
   }
 
+  // Delete an entire resume and all its versions
   async function removeResume(r) {
     if (!window.confirm(`Delete "${r.title}" with all its versions?`)) return;
     setError('');
@@ -204,7 +213,7 @@ export default function Resumes() {
     }
   }
 
-  // one entry per resume for the dropdown, and the latest version number of each resume
+  // One entry per resume for the dropdown, and the latest version number of each resume
   const resumes = [...new Map(rows.map((r) => [r.resume_id, r.title])).entries()];
   const latest = {};
   rows.forEach((r) => { latest[r.resume_id] = Math.max(latest[r.resume_id] || 0, r.version_number); });

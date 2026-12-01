@@ -1,3 +1,4 @@
+// Displays a match score breakdown, version progress chart, and improvement tips
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
@@ -49,6 +50,7 @@ export default function Match() {
   const [error, setError] = useState('');
   const [applied, setApplied] = useState('');
 
+  // Load resumes/jobs and fetch score history if we arrived here with a fresh result
   useEffect(() => {
     let cancelled = false;
     Promise.all([api.listResumes(), api.listJobs()])
@@ -57,7 +59,7 @@ export default function Match() {
         setRows(r);
         setJobs(j);
         if (!init?.versionId && r.length) setVersionId(String(Math.max(...r.map((x) => x.version_id))));
-        // score history for a result that was computed on the previous page
+        // Score history for a result that was computed on the previous page
         if (init?.result && init.jobId) {
           const row = r.find((x) => String(x.version_id) === String(init.versionId));
           if (row) {
@@ -70,6 +72,7 @@ export default function Match() {
     return () => { cancelled = true; };
   }, [init]);
 
+  // Run match scoring directly from this page and refresh the version progress chart
   async function analyze() {
     setError('');
     setApplied('');
@@ -89,6 +92,7 @@ export default function Match() {
     }
   }
 
+  // Submit the scored resume version to this job (replaces any earlier application)
   async function handleApply() {
     try {
       await api.apply(snap.versionId, snap.jobId);
@@ -98,7 +102,7 @@ export default function Match() {
     }
   }
 
-  // what the shown result was computed for
+  // What the shown result was computed for
   const snapRow = snap ? rows.find((r) => String(r.version_id) === snap.versionId) : null;
   const snapJob = snap && snap.jobId ? jobs.find((j) => String(j.id) === snap.jobId) : null;
   const jobLabel = snap?.pasted
@@ -109,6 +113,7 @@ export default function Match() {
   const d = result?.details;
   const ai = result?.ai_explanation;
 
+  // Compare the latest score against the previous version to show how much it improved
   const last = history.length ? history[history.length - 1] : null;
   const prev = history.length >= 2 ? history[history.length - 2] : null;
   const delta = last && prev ? Math.round((Number(last.overall_score) - Number(prev.overall_score)) * 10) / 10 : null;
@@ -120,7 +125,7 @@ export default function Match() {
     else deltaText = `No change from ${from}. Review the suggestions below.`;
   }
 
-  // concrete suggestions come from the calculated data; the AI adds one general tip
+  // Concrete suggestions come from the calculated data. AI adds one general tip
   const suggestions = [];
   if (d?.skills?.missing?.length) {
     suggestions.push(['Skills', 'Show the missing skills', `Missing: ${d.skills.missing.join(', ')}. Add them only if they reflect your real experience.`]);

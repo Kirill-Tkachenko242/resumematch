@@ -1,5 +1,7 @@
+// Frontend API client stores the JWT session in localStorage and wraps all backend fetch calls
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
+// Helpers for reading, saving, and clearing the user's login session
 export const getToken = () => localStorage.getItem('token');
 export const getUser = () => JSON.parse(localStorage.getItem('user') || 'null');
 
@@ -13,6 +15,7 @@ export function logout() {
   localStorage.removeItem('user');
 }
 
+// Automatically attach the Bearer JWT token
 async function request(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   const token = getToken();
@@ -24,12 +27,14 @@ async function request(path, options = {}) {
   return data;
 }
 
+// Helper for sending JSON request bodies
 const json = (body, method = 'POST') => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
 
+// All backend endpoints grouped in one object for the React pages
 export const api = {
   register: (body) => request('/api/auth/register', json(body)),
   login: (body) => request('/api/auth/login', json(body)),
