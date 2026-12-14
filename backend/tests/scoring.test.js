@@ -69,7 +69,7 @@ test('experience: no requirements means no score', () => {
 
 test('overall: a job with no checkable requirements is not scored', () => {
   const r = scoreMatch({ skills: [], years_of_experience: 0, education: [], text: "I'm funny and chill" },
-                       { title: 'Be funny and chill' });
+    { title: 'Be funny and chill' });
   assert.strictEqual(r.overall, null);
 });
 
